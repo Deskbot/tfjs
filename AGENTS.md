@@ -73,8 +73,8 @@ need the GPU may run on the host, because they need only the NVIDIA driver.
   CUDA libraries, container images) or builds that take more than a few
   minutes.
 - Never run `npm audit fix --force`.
-- Never push (to `origin` or anywhere else), publish to npm or commit without
-  explicit approval. The package name is `bridge-for-tensorflow-to-node`
+- Commit freely on `fork-main`. Never push (to `origin` or anywhere else)
+  or publish to npm without explicit approval. The package name is `bridge-for-tensorflow-to-node`
   (TensorFlow is a Google trademark, hence the "for TensorFlow" form); do
   not change it without the human's say-so.
 - Keep the human's personal details out of anything sent to external
