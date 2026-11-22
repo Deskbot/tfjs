@@ -26,6 +26,9 @@
       # expanding $ORIGIN; the doubled backslash keeps Python, which parses
       # this file, from warning about an unknown escape.
       '-Wl,-rpath,\\$$ORIGIN/../../deps/tensorflow',
+      # Load cuSOLVER with the addon, because TensorFlow cannot find it
+      # itself; see scripts/gyp-cuda-links.js.
+      '<!@(node scripts/gyp-cuda-links.js)',
     ],
   }, {
     'target_name': 'action_after_build',
