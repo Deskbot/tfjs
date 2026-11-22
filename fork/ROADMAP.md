@@ -37,26 +37,30 @@ including `ptxas`, on Node 26. Results depend on the machine, so baselines
 are kept locally (`fork/.local/`) rather than committed. Record your own
 with the example in [test/README.md](test/README.md).
 
-## Phase 2: move to the new library
+## Phase 2: move to the new library (done, 2026-11-22)
 
-- The fork's package folder, install script and `binding.gyp`: unpack the
-  TensorFlow and NVIDIA wheels into pip's layout under `deps/` and link the
-  addon against `libtensorflow_cc.so.2`.
-- Give the harness the same sources: a `wheel:` TensorFlow build and a
-  `pypi` CUDA source. `pypi` means the newest NVIDIA wheels that the
-  TensorFlow version's `and-cuda` requirements allow, checked against PyPI's
-  SHA-256 digests (CUDA 12.9 and cuDNN 9.28 for TensorFlow 2.21 today, a
-  2.6 GiB download).
-- Fix whatever breaks between TensorFlow 2.9 and 2.21, recording each
-  upstream file change in [CHANGES.md](CHANGES.md).
-- `NodeJSKernelBackend.isGPUPackage` is true only when the package name is
-  `@tensorflow/tfjs-node-gpu`, and it turns on GPU-only behaviour (for
-  example 3D convolutions with depth dilation). Under the fork's package name
-  it would be false, so this check has to change, ideally to something that
-  doesn't depend on the name.
-- Run the harness: TensorFlow 2.21 on CPU and on GPU with `pypi` CUDA, then
-  compare with the baselines. Every difference either gets fixed or gets an
-  explanation recorded next to the ignore list.
+`fork/package/` builds against TensorFlow 2.21.0 from the PyPI wheel, with
+the newest CUDA 12 and cuDNN 9 wheels its `and-cuda` extra allows (pinned
+in `scripts/deps-lock.json`). On the GPU it passes the same tests as
+upstream's tfjs-node-gpu on TensorFlow 2.9.1, apart from one spec that
+checks the wording of a TensorFlow error (see
+[ARCHITECTURE.md](ARCHITECTURE.md#accepted-differences-from-upstream)).
+
+What it took, beyond the package itself:
+
+- The binding compiled against TensorFlow 2.21's C API unchanged.
+- TensorFlow could not find cuSOLVER in pip's layout, so it skipped the GPU.
+  The addon now links cuSOLVER (`scripts/gyp-cuda-links.js`).
+- Two small fixes in `tfjs-node/src/nodejs_kernel_backend.ts` (see
+  [CHANGES.md](CHANGES.md)): GPU-only kernel features no longer depend on
+  the package name, and histogram summaries no longer concatenate scalars.
+
+Not yet tested:
+
+- the real `npm install` path (`scripts/install.js` compiling with npm's
+  node-gyp on the user's machine);
+- `BRIDGE_TF_CUDA=system`, with a CUDA 12 installed on the machine;
+- the package on a machine without a GPU.
 
 ## Phase 3: benchmarks
 
