@@ -24,10 +24,14 @@ export interface CudaSetup {
   /** Folders to put on LD_LIBRARY_PATH for the test process. */
   libraryDirs: string[];
   /**
-   * Folders of CUDA tools to put on PATH. TensorFlow looks for `ptxas` there
-   * to compile some GPU kernels when they are first used.
+   * A folder laid out like a CUDA toolkit install (bin/ptxas,
+   * nvvm/libdevice), or null to leave TensorFlow to its own search.
+   * TensorFlow needs both to compile some GPU kernels when they are first
+   * used, such as float `mod`. It finds `ptxas` on PATH, but looks for
+   * libdevice only in fixed places (/usr/local/cuda, /usr/local/cuda-<ver>)
+   * unless XLA_FLAGS=--xla_gpu_cuda_data_dir names the folder.
    */
-  binDirs: string[];
+  toolkitRoot: string | null;
   /** Provider-specific facts worth keeping with the results. */
   details: Record<string, unknown>;
 }
@@ -57,7 +61,7 @@ export async function prepareCuda(spec: string): Promise<CudaSetup> {
   const parsed = parseCudaSpec(spec);
   switch (parsed.kind) {
     case 'none':
-      return {spec, libraryDirs: [], binDirs: [], details: {}};
+      return {spec, libraryDirs: [], toolkitRoot: null, details: {}};
     case 'system':
       // Nothing to set up: the dynamic loader and PATH find whatever the
       // machine has installed. Record what that is, so results can be told
@@ -65,13 +69,13 @@ export async function prepareCuda(spec: string): Promise<CudaSetup> {
       return {
         spec,
         libraryDirs: [],
-        binDirs: [],
+        toolkitRoot: null,
         details: {ldconfig: systemCudaLibraries(), ptxas: ptxasVersion('ptxas')},
       };
     case 'dir': {
       const dir = path.resolve(parsed.path);
       requireCudaRuntime(dir);
-      return {spec, libraryDirs: [dir], binDirs: [], details: {}};
+      return {spec, libraryDirs: [dir], toolkitRoot: null, details: {}};
     }
     case 'image':
       return extractFromImage(spec, parsed.image);
@@ -112,13 +116,19 @@ function requireCudaRuntime(dir: string): void {
 }
 
 /**
+ * Bumped whenever extractFromImage copies something different, so that
+ * extractions made the old way are redone rather than used.
+ */
+const IMAGE_LAYOUT_VERSION = 2;
+
+/**
  * Copies the CUDA and cuDNN libraries, and the CUDA tools if the image has
  * them, out of an NVIDIA CUDA container image (for example
  * nvidia/cuda:11.2.2-cudnn8-devel-ubuntu20.04) into the cache, once.
  *
- * Use a -devel image: only those include the tools, among them the `ptxas`
- * TensorFlow needs to compile some GPU kernels. The -runtime images have
- * the libraries alone.
+ * Use a -devel image: only those include the tools (bin/ptxas and
+ * nvvm/libdevice) TensorFlow needs to compile some GPU kernels. The -runtime
+ * images have the libraries alone.
  *
  * This is how we get CUDA versions that are not on PyPI, such as the CUDA
  * 11.2 and cuDNN 8.1 that upstream's TensorFlow 2.9.1 needs. The container
@@ -135,7 +145,10 @@ async function extractFromImage(
   const binDir = path.join(target, 'bin');
   const manifestPath = path.join(target, 'manifest.json');
 
-  if (!existsSync(manifestPath)) {
+  const current = existsSync(manifestPath) &&
+      JSON.parse(await readFile(manifestPath, 'utf8')).layoutVersion ===
+          IMAGE_LAYOUT_VERSION;
+  if (!current) {
     // Extract into a temporary folder and rename it at the end, so that an
     // interrupted extraction is never mistaken for a complete one.
     const partial = `${target}.part`;
@@ -154,10 +167,13 @@ async function extractFromImage(
           'cp -P /usr/local/cuda/lib64/*.so* /out/lib/; ' +
           'cp -P /usr/lib/x86_64-linux-gnu/libcudnn*.so* /out/lib/; ' +
           'if [ -d /usr/local/cuda/bin ]; then ' +
-          'cp -RP /usr/local/cuda/bin /out/bin; fi',
+          'cp -RP /usr/local/cuda/bin /usr/local/cuda/nvvm /out/; fi',
     ]);
-    await writeFile(path.join(partial, 'manifest.json'),
-                    JSON.stringify({image, imageId}, null, 2) + '\n');
+    await writeFile(
+        path.join(partial, 'manifest.json'),
+        JSON.stringify({image, imageId, layoutVersion: IMAGE_LAYOUT_VERSION},
+                       null, 2) + '\n');
+    await rm(target, {recursive: true, force: true});
     await rename(partial, target);
   }
 
@@ -174,7 +190,7 @@ async function extractFromImage(
   return {
     spec,
     libraryDirs: [libDir],
-    binDirs: hasTools ? [binDir] : [],
+    toolkitRoot: hasTools ? target : null,
     details: {
       image,
       imageId,

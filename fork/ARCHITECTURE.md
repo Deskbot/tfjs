@@ -120,11 +120,13 @@ How to use it is in [test/README.md](test/README.md). How it works:
    tarballs. The pinned ones came from the first download, after checking
    the MD5 that Google's storage reports (the `x-goog-hash` header).
 3. The CUDA source is prepared. `image:` copies the shared libraries (not the
-   gigabytes of static ones) and, if present, `/usr/local/cuda/bin` out of an
-   NVIDIA image into `fork/.cache/cuda-images/`. The container only runs `cp`
-   and needs no GPU. The libraries go on `LD_LIBRARY_PATH` and the tools on
-   `PATH` for the test process. A manifest records the image ID, and a
-   re-pulled tag that changed is an error rather than a silent mix.
+   gigabytes of static ones) and, from `-devel` images, `bin/` and `nvvm/`
+   out of an NVIDIA image into `fork/.cache/cuda-images/`. The container only
+   runs `cp` and needs no GPU. For the test process, the libraries go on
+   `LD_LIBRARY_PATH`, `bin/` on `PATH` and the folder itself in
+   `XLA_FLAGS=--xla_gpu_cuda_data_dir`. A manifest records the image ID and
+   a layout version: a re-pulled tag that changed is an error, and an old
+   layout is re-extracted.
 4. The addon is compiled with `node-gyp` in the build container, with the
    variables node-pre-gyp would pass (`module_name`, `module_path`,
    `napi_build_version`). The N-API version is chosen the way node-pre-gyp
@@ -172,10 +174,14 @@ upstream's `target: es5`.
 
 - `SyntaxWarning: invalid escape sequence '\$'` comes from gyp reading
   upstream's `binding.gyp` with Python 3.12. It is harmless.
-- Without `ptxas` (CUDA `-runtime` images, or a machine without the CUDA
-  toolkit), TensorFlow 2.9 logs `Couldn't invoke ptxas` and fails ops whose
-  GPU kernels are compiled on first use (`JIT compilation failed`), such as
-  float `mod`. Use `-devel` images.
+- Some GPU kernels (float `mod`, for one) are compiled on first use. That
+  needs `ptxas`, found on `PATH`, and CUDA's `nvvm/libdevice`, which
+  TensorFlow 2.9 looks for only in `/usr/local/cuda` and
+  `/usr/local/cuda-11.2` unless `XLA_FLAGS=--xla_gpu_cuda_data_dir` names
+  another folder. Without them it logs `Couldn't invoke ptxas` or `Can't find
+  libdevice directory` and the op fails with `JIT compilation failed`. With
+  `-runtime` images, or on a machine whose CUDA toolkit is elsewhere,
+  upstream's 16 float `mod` specs fail on the GPU for this reason alone.
 
 ## Licensing
 

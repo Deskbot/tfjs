@@ -94,7 +94,7 @@ export async function runSuite(options: RunOptions): Promise<RunResult> {
       cuda: {
         ...cuda,
         libraryDirs: cuda.libraryDirs.map(portablePath),
-        binDirs: cuda.binDirs.map(portablePath),
+        toolkitRoot: cuda.toolkitRoot && portablePath(cuda.toolkitRoot),
       },
       device: options.device,
       grep: options.grep ?? null,
@@ -145,8 +145,12 @@ function runTests(sourceDir: string, eventsPath: string, logPath: string,
     env.LD_LIBRARY_PATH = [...cuda.libraryDirs, process.env.LD_LIBRARY_PATH]
                               .filter(Boolean).join(':');
   }
-  if (cuda.binDirs.length > 0) {
-    env.PATH = [...cuda.binDirs, process.env.PATH].filter(Boolean).join(':');
+  if (cuda.toolkitRoot !== null) {
+    env.PATH = [path.join(cuda.toolkitRoot, 'bin'), process.env.PATH]
+                   .filter(Boolean).join(':');
+    env.XLA_FLAGS = [process.env.XLA_FLAGS,
+                     `--xla_gpu_cuda_data_dir=${cuda.toolkitRoot}`]
+                        .filter(Boolean).join(' ');
   }
   // Hiding the GPU is how a GPU build of TensorFlow is made to run on the CPU.
   if (options.device === 'cpu') env.CUDA_VISIBLE_DEVICES = '-1';
