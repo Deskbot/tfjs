@@ -14,6 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
+// Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
 
 import * as tf from '@tensorflow/tfjs';
 import {backend_util, BackendTimingInfo, DataId, DataType, KernelBackend, ModelTensorInfo, Rank, Scalar, scalar, ScalarLike, Tensor, Tensor1D, Tensor2D, Tensor3D, Tensor4D, TensorInfo, tidy, util} from '@tensorflow/tfjs';
@@ -41,8 +42,12 @@ export class NodeJSKernelBackend extends KernelBackend {
   constructor(binding: TFJSBinding, packageName: string) {
     super();
     this.binding = binding;
-    this.isGPUPackage = packageName === '@tensorflow/tfjs-node-gpu';
     this.isUsingGpuDevice = this.binding.isUsingGpuDevice();
+    // GPU-only kernel features (such as depth dilation in conv3d) depend on
+    // whether TensorFlow is running on a GPU, not on the package's name, so
+    // that GPU builds under other names get them too.
+    this.isGPUPackage = packageName === '@tensorflow/tfjs-node-gpu' ||
+        this.isUsingGpuDevice;
     this.tensorMap = new tf.DataStorage<TensorData>(this, tf.engine());
   }
 
@@ -652,7 +657,8 @@ export class NodeJSKernelBackend extends KernelBackend {
       const bucketStart: Scalar = center.sub(0.5);
       const bucketEnd: Scalar = center.add(0.5);
       const bucketCounts = tf.scalar(data.size, 'float32');
-      return tf.concat([bucketStart, bucketEnd, bucketCounts]).reshape([1, 3]);
+      // stack, not concat: TensorFlow 2.21's ConcatV2 rejects scalars.
+      return tf.stack([bucketStart, bucketEnd, bucketCounts]).reshape([1, 3]);
     }
 
     const bucketWidth = range.div(bucketCount);

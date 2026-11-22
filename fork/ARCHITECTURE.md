@@ -113,6 +113,17 @@ Phase 0 checked this for TensorFlow 2.21.0
 If a future wheel stops exporting the C API, the fallback is the last
 prebuilt tarball, `libtensorflow-gpu-linux-x86_64-2.18.0.tar.gz`.
 
+## Accepted differences from upstream
+
+Behaviour that differs from upstream's tfjs-node-gpu (TensorFlow 2.9.1) and
+is left as it is, because the cause is in TensorFlow or the published
+tfjs-core specs rather than in our code:
+
+- `depthwiseConv2d gradients ... throws error on dilations > 1`: TensorFlow
+  2.21 still rejects the input, but with different wording ("Current kernel
+  implementation does not support dilations"), and the published spec
+  matches the old message.
+
 ## Build container
 
 `fork/docker/Dockerfile` is based on `manylinux_2_28` (glibc 2.28):

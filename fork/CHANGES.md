@@ -22,7 +22,18 @@ so they do not need entries.
 
 ## Modified files
 
-None yet.
+### tfjs-node/src/nodejs_kernel_backend.ts
+
+- 2026-11-22: `isGPUPackage` is now also true when TensorFlow is using a GPU
+  (`isUsingGpuDevice`). Before, only the package name
+  `@tensorflow/tfjs-node-gpu` turned on GPU-only kernel features (depth
+  dilation in `conv3d` and its gradients). Under the fork's package name
+  they were off, and the `conv3d dilations GPU` spec failed.
+- 2026-11-22: The single-value case of the histogram summary's `buckets()`
+  uses `tf.stack` instead of `tf.concat` to join three scalars. TensorFlow
+  2.21's `ConcatV2` rejects scalars ("Can't concatenate scalars"), which
+  broke `SummaryFileWriter.histogram` and the TensorBoard callback's
+  histograms. The result is the same `[1, 3]` tensor.
 
 <!--
 Entry format:
