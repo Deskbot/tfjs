@@ -43,11 +43,11 @@ function linkArguments(depsDir) {
       throw new Error(`Expected one ${name}.so.<major> in ${libDir}, found ` +
                       `${files.length ? files.join(', ') : 'none'}`);
     }
-    args.push(
-        // Keep the dependency although the addon calls nothing in it.
-        '-Wl,--no-as-needed', `-L${libDir}`, `-l:${files[0]}`, '-Wl,--as-needed',
-        // As in binding.gyp: \ for the shell, $$ for make.
-        `-Wl,-rpath,\\$$ORIGIN/../../deps/nvidia/${folder}/lib`);
+    // Keep the dependency although the addon calls nothing in it. The
+    // matching rpath is in binding.gyp: gyp splits this script's output like
+    // a shell would, which would strip the escaping $ORIGIN needs.
+    args.push('-Wl,--no-as-needed', `-L${libDir}`, `-l:${files[0]}`,
+              '-Wl,--as-needed');
   }
   return args;
 }

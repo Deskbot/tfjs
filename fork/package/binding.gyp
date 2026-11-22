@@ -27,8 +27,10 @@
       # this file, from warning about an unknown escape.
       '-Wl,-rpath,\\$$ORIGIN/../../deps/tensorflow',
       # Load cuSOLVER with the addon, because TensorFlow cannot find it
-      # itself; see scripts/gyp-cuda-links.js.
+      # itself; see scripts/gyp-cuda-links.js. The rpath is harmless when
+      # the folder does not exist (BRIDGE_TF_CUDA=system).
       '<!@(node scripts/gyp-cuda-links.js)',
+      '-Wl,-rpath,\\$$ORIGIN/../../deps/nvidia/cusolver/lib',
     ],
   }, {
     'target_name': 'action_after_build',

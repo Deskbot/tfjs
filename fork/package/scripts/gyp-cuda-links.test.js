@@ -18,13 +18,12 @@ function depsWith(files) {
   return deps;
 }
 
-test('linkArguments_cusolverInstalled_linksItWithRpath', () => {
+test('linkArguments_cusolverInstalled_linksIt', () => {
   const deps = depsWith(['libcusolver.so.11', 'libcusolverMg.so.11']);
 
   const args = linkArguments(deps);
 
   assert.ok(args.includes('-l:libcusolver.so.11'));
-  assert.ok(args.includes('-Wl,-rpath,\\$$ORIGIN/../../deps/nvidia/cusolver/lib'));
   // --no-as-needed must come before the library, or the linker drops it.
   assert.ok(args.indexOf('-Wl,--no-as-needed') < args.indexOf('-l:libcusolver.so.11'));
 });
