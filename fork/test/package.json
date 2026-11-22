@@ -1,0 +1,29 @@
+{
+  "name": "bridge-for-tensorflow-to-node-test-harness",
+  "private": true,
+  "description": "Runs the tfjs-node test suite against chosen TensorFlow and CUDA builds. Never published.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test 'src/**/*.test.ts'"
+  },
+  "dependencies": {
+    "@mapbox/node-pre-gyp": "1.0.9",
+    "@tensorflow/tfjs": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
+    "adm-zip": "^0.5.2",
+    "google-protobuf": "^3.9.2",
+    "jasmine": "~4.2.1",
+    "node-fetch": "~2.6.1",
+    "node-gyp": "13.1.0",
+    "progress": "^2.0.0",
+    "rimraf": "^2.6.2",
+    "tmp": "^0.0.33",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3",
+    "yargs": "^16.2.0"
+  }
+}

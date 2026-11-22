@@ -1,0 +1,13 @@
+# Downloads (TensorFlow, CUDA) shared by builds and test runs.
+/.cache/
+# The test harness's scratch space and its dependencies.
+/test/.work/
+/test/node_modules/
+# Results of test runs. They describe the machine they ran on, so they stay
+# local; keep baselines in .local/.
+/test/results/
+# Local, uncommitted material: baselines and working notes.
+/.local/
+# Upstream's root .gitignore ignores package-lock.json (it uses yarn). The
+# harness's lockfile pins the exact packages behind each baseline, so keep it.
+!/test/package-lock.json
