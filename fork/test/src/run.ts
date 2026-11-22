@@ -18,7 +18,8 @@ import {prepareTfjsPackages} from './tfjs_packages.ts';
 
 export type Device = 'cpu' | 'gpu';
 
-export interface RunOptions {
+/** What to build and where to run it: shared by test runs and benchmarks. */
+export interface TargetOptions {
   /** Names the result file and work folder. */
   label: string;
   /** A git revision of this repository. */
@@ -30,8 +31,24 @@ export interface RunOptions {
   /** A CUDA spec, see cuda.ts. */
   cuda: string;
   device: Device;
+}
+
+export interface RunOptions extends TargetOptions {
   /** Passed to upstream's runner: only specs whose names match run. */
   grep?: string;
+}
+
+/** A built package, ready to run on the host. */
+export interface PreparedTarget {
+  startedAt: string;
+  commit: string;
+  runDir: string;
+  sourceDir: string;
+  /** Where the result files go; the caller adds the extension. */
+  resultStem: string;
+  /** What `environment` in a result file records (paths made portable). */
+  environment: Record<string, unknown>;
+  cuda: CudaSetup;
 }
 
 /**
@@ -39,7 +56,7 @@ export interface RunOptions {
  * fork's package brings its own TensorFlow, so it takes `--tensorflow
  * package`, and only it can supply `--cuda package`.
  */
-export function checkCombination(options: Pick<RunOptions, 'packageName' | 'tensorflow' | 'cuda'>): void {
+export function checkCombination(options: Pick<TargetOptions, 'packageName' | 'tensorflow' | 'cuda'>): void {
   const isFork = options.packageName === FORK_PACKAGE;
   if (isFork !== (options.tensorflow === 'package')) {
     throw new Error(isFork ?
@@ -60,11 +77,11 @@ export function validateLabel(label: string): void {
 }
 
 /**
- * Runs the suite and writes results/<label>.json and results/<label>.log.
- * Test failures are results, not errors: this only throws if the run could
- * not be set up or its output cannot be trusted.
+ * Exports the source, installs TensorFlow and CUDA, and builds the addon, in
+ * an empty work folder. Throws if any step fails.
  */
-export async function runSuite(options: RunOptions): Promise<RunResult> {
+export async function prepareTarget(options: TargetOptions):
+    Promise<PreparedTarget> {
   validateLabel(options.label);
   checkCombination(options);
   const startedAt = new Date().toISOString();
@@ -89,9 +106,46 @@ export async function runSuite(options: RunOptions): Promise<RunResult> {
   await prepareTfjsPackages();
   const napiVersion = await buildAddon(sourceDir);
 
-  const eventsPath = path.join(runDir, 'events.ndjson');
-  const logPath = path.join(resultsDir, `${options.label}.log`);
-  const exit = await runTests(sourceDir, eventsPath, logPath, options, cuda);
+  return {
+    startedAt,
+    commit,
+    runDir,
+    sourceDir,
+    resultStem: path.join(resultsDir, options.label),
+    cuda,
+    environment: {
+      source: {revision: options.source, commit, package: options.packageName},
+      tensorflow,
+      cuda: {
+        ...cuda,
+        libraryDirs: cuda.libraryDirs.map(portablePath),
+        toolkitRoot: cuda.toolkitRoot && portablePath(cuda.toolkitRoot),
+      },
+      device: options.device,
+      napiVersion,
+      host,
+      cudaVisibleDevices: options.device === 'cpu' ?
+          '-1' :
+          process.env.CUDA_VISIBLE_DEVICES ?? null,
+    },
+  };
+}
+
+/**
+ * Runs the suite and writes results/<label>.json and results/<label>.log.
+ * Test failures are results, not errors: this only throws if the run could
+ * not be set up or its output cannot be trusted.
+ */
+export async function runSuite(options: RunOptions): Promise<RunResult> {
+  const target = await prepareTarget(options);
+  const eventsPath = path.join(target.runDir, 'events.ndjson');
+  const logPath = `${target.resultStem}.log`;
+  const env = {...hostEnvironment(target, options.device),
+               HARNESS_EVENTS: eventsPath};
+  const args = ['--require', reporterPath, '--require', tsNodeRegister,
+                path.join('src', 'run_tests.ts')];
+  if (options.grep !== undefined) args.push('--grep', options.grep);
+  const exit = await spawnLogged(args, target.sourceDir, env, logPath);
 
   if (!existsSync(eventsPath)) {
     throw new Error(`The test process wrote no events (${exit}); see ` +
@@ -106,24 +160,9 @@ export async function runSuite(options: RunOptions): Promise<RunResult> {
   const result: RunResult = {
     schemaVersion: 1,
     label: options.label,
-    startedAt,
+    startedAt: target.startedAt,
     finishedAt: new Date().toISOString(),
-    environment: {
-      source: {revision: options.source, commit, package: options.packageName},
-      tensorflow,
-      cuda: {
-        ...cuda,
-        libraryDirs: cuda.libraryDirs.map(portablePath),
-        toolkitRoot: cuda.toolkitRoot && portablePath(cuda.toolkitRoot),
-      },
-      device: options.device,
-      grep: options.grep ?? null,
-      napiVersion,
-      host,
-      cudaVisibleDevices: options.device === 'cpu' ?
-          '-1' :
-          process.env.CUDA_VISIBLE_DEVICES ?? null,
-    },
+    environment: {...target.environment, grep: options.grep ?? null},
     completed: events.done !== null,
     outcome: events.done?.overallStatus ?? `crashed (${exit})`,
     totals: countByStatus(events.specs),
@@ -131,33 +170,36 @@ export async function runSuite(options: RunOptions): Promise<RunResult> {
                                null,
     specs: events.specs,
   };
-  await writeFile(path.join(resultsDir, `${options.label}.json`),
+  await writeFile(`${target.resultStem}.json`,
                   JSON.stringify(result, null, 1) + '\n');
   return result;
 }
 
 /** Makes the test process's library paths portable (see portablePath). */
-function withPortablePaths(facts: TestProcessFacts): TestProcessFacts {
+export function withPortablePaths(facts: TestProcessFacts): TestProcessFacts {
   return {...facts, loadedLibraries: facts.loadedLibraries.map(portablePath)};
 }
 
+/** ts-node's hook, preloaded so that the package's TypeScript loads. */
+export const tsNodeRegister =
+    path.join(harnessDir, 'node_modules', 'ts-node', 'register');
+
 /**
- * Runs upstream's test runner on the host (so it can use the GPU), with the
- * reporter preloaded. Output goes to the terminal and to the log file.
- * Resolves with a description of how the process ended.
+ * The environment of a process that runs the built package on the host (so
+ * that it can use the GPU): where to find CUDA, and ts-node's settings.
  *
- * This is upstream's own test command (`ts-node --transpile-only -P
- * tsconfig.test.json src/run_tests.ts`), because run_tests.ts loads the
- * specs as src/**\/*_test.ts. Upstream also passes --skip-ignore, which
- * makes ts-node compile node_modules too; it needed that for the monorepo's
- * linked packages, while ours are already in their final form, so it is
- * left out.
+ * Tests and benchmarks load the package's TypeScript sources through
+ * ts-node, as upstream's own test command does (`ts-node --transpile-only
+ * -P tsconfig.test.json src/run_tests.ts`). Upstream also passes
+ * --skip-ignore, which makes ts-node compile node_modules too; it needed
+ * that for the monorepo's linked packages, while ours are already in their
+ * final form, so it is left out.
  */
-function runTests(sourceDir: string, eventsPath: string, logPath: string,
-                  options: RunOptions, cuda: CudaSetup): Promise<string> {
+export function hostEnvironment(target: PreparedTarget, device: Device):
+    NodeJS.ProcessEnv {
+  const {cuda, sourceDir} = target;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    HARNESS_EVENTS: eventsPath,
     TS_NODE_PROJECT: path.join(sourceDir, 'tsconfig.test.json'),
     TS_NODE_TRANSPILE_ONLY: 'true',
   };
@@ -173,17 +215,21 @@ function runTests(sourceDir: string, eventsPath: string, logPath: string,
                         .filter(Boolean).join(' ');
   }
   // Hiding the GPU is how a GPU build of TensorFlow is made to run on the CPU.
-  if (options.device === 'cpu') env.CUDA_VISIBLE_DEVICES = '-1';
+  if (device === 'cpu') env.CUDA_VISIBLE_DEVICES = '-1';
+  return env;
+}
 
-  const tsNode = path.join(harnessDir, 'node_modules', 'ts-node', 'register');
-  const args = ['--require', reporterPath, '--require', tsNode,
-                path.join('src', 'run_tests.ts')];
-  if (options.grep !== undefined) args.push('--grep', options.grep);
-
+/**
+ * Runs Node with `args` in `cwd`. Output goes to the terminal and to the
+ * log file. Resolves with a description of how the process ended.
+ */
+export function spawnLogged(args: string[], cwd: string,
+                            env: NodeJS.ProcessEnv,
+                            logPath: string): Promise<string> {
   const log = createWriteStream(logPath);
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, args,
-                        {cwd: sourceDir, env, stdio: ['ignore', 'pipe', 'pipe']});
+                        {cwd, env, stdio: ['ignore', 'pipe', 'pipe']});
     child.stdout.on('data', chunk => {
       process.stdout.write(chunk);
       log.write(chunk);

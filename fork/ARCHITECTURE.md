@@ -171,13 +171,32 @@ How to use it is in [test/README.md](test/README.md). How it works:
    `src/reporter.cjs` is preloaded (`--require`) and wraps Jasmine's
    `execute` to add a reporter, so upstream's spec list and ignore list are
    used unchanged. It appends one JSON line per spec as it goes, so a crash
-   in native code still leaves the specs before it. At the end it records:
+   in native code still leaves the specs before it. At the end it records
+   (with `src/process_facts.cjs`, which the benchmark shares):
    - the TensorFlow version;
    - `isUsingGpuDevice()`;
    - the CUDA, cuDNN and TensorFlow libraries mapped into the process (from
      `/proc/self/maps`, with symlinks resolved so the names carry versions);
    - the process's GPU memory use from `nvidia-smi`.
 6. Paths inside the repository are written as `<repo>/...` in results.
+
+### Benchmarks
+
+`bench` builds a target exactly as `run` does (`prepareTarget` in
+`src/run.ts`), then runs `src/bench/benchmark.cjs` in the export instead of
+the test suite. The network (`src/bench/network.cjs`) recreates the one the
+brief's baselines were measured with, with seeded initialisers. The script
+times inference and training, then checks the predictions against tfjs's
+pure JavaScript `cpu` backend with the same weights (copied across with
+`getWeights`/`setWeights`), after training so that the batch-norm
+statistics are not their initial values. It fails if the difference is over
+1e-4, or if a GPU run did not use the GPU.
+
+Inference is measured twice. `model.predict` splits its input into batches
+of 32 by default, so a batch of 256 runs as 8 small passes plus a concat.
+The baselines were measured that way, so that measurement is kept for
+comparison; the other passes `{batchSize}` equal to the input, which is how
+callers should use a GPU (about 4 times faster).
 
 ### Why tfjs-core is converted
 
@@ -215,6 +234,27 @@ upstream's `target: es5`.
   libdevice directory` and the op fails with `JIT compilation failed`. With
   `-runtime` images, or on a machine whose CUDA toolkit is elsewhere,
   upstream's 16 float `mod` specs fail on the GPU for this reason alone.
+
+## Performance findings
+
+From phase 3 (numbers, which describe one machine, are kept locally):
+
+- The fork is as fast as upstream's tfjs-node-gpu on TensorFlow 2.9.1 and
+  CUDA 11.2, and its CPU build as fast as upstream's CPU build. Moving to
+  TensorFlow 2.21 neither gained nor lost speed.
+- On the GPU the arithmetic is cheap and tfjs's op-by-op dispatch is the
+  cost. A training step of the benchmark network runs about 3,000 eager
+  ops; its convolutions take a few per cent of the step's time. Most of the
+  rest is element-wise ops from tfjs-layers' losses and regularisers and
+  from the Adam optimiser, about 0.1 ms each. That is tfjs's design
+  (tfjs-core and tfjs-layers), the same in upstream, and out of scope for a
+  fork that keeps the TypeScript API.
+- One upstream kernel is avoidably slow: tfjs-node's `Step`
+  (`tfjs-node/src/kernels/Step.ts`, used by every ReLU gradient) builds its
+  `ones(x.shape)` operand as a JavaScript array and uploads it on every
+  call. A version made only of TensorFlow ops (`Greater`, `OnesLike`,
+  `SelectV2`, `IsNan`) gave the same values and made a training step about
+  23% faster in a trial. Not applied: it would change an upstream file.
 
 ## Licensing
 

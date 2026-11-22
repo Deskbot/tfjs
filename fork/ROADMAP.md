@@ -62,11 +62,24 @@ Not yet tested:
 - `BRIDGE_TF_CUDA=system`, with a CUDA 12 installed on the machine;
 - the package on a machine without a GPU.
 
-## Phase 3: benchmarks
+## Phase 3: benchmarks (done, 2026-11-22)
 
-Measure inference and training speed against the baselines in the handoff
-brief (tfjs-node 4.22 on the CPU, and tfjs-backend-webgpu). Check that
-results match the CPU backend to within floating-point tolerance.
+Built: `bench` in the [test harness](test/README.md#benchmarks). It times
+inference and training of the network the handoff brief's baselines were
+measured with, and checks the outputs against tfjs's JavaScript CPU
+backend. Results describe the machine, so they are kept locally.
+
+Findings (details in [ARCHITECTURE.md](ARCHITECTURE.md#performance-findings)):
+
+- The fork's outputs match the CPU backend to within 1e-6.
+- It is as fast as upstream's tfjs-node-gpu on TensorFlow 2.9.1 and CUDA
+  11.2. On the GPU it trains about 3 times faster than on the CPU.
+- Inference is about 4 times faster again when `model.predict` is given the
+  whole batch (`{batchSize}`) instead of its default of 32.
+- What remains is tfjs's op-by-op dispatch, not GPU arithmetic. One upstream
+  kernel (`Step`, used by ReLU gradients) could be made about 23% faster
+  per training step; that needs the human's go-ahead, because it changes an
+  upstream file.
 
 ## Phase 4: packaging and release
 

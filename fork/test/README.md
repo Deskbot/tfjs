@@ -61,3 +61,31 @@ node fork/test/src/cli.ts run --label upstream-gpu --source master \
     --package tfjs-node-gpu --tensorflow libtensorflow:gpu-2.9.1 \
     --cuda image:nvidia/cuda:11.2.2-cudnn8-devel-ubuntu20.04 --device gpu
 ```
+
+## Benchmarks
+
+```sh
+node fork/test/src/cli.ts bench --label <name> --source <git revision> \
+    --package <package> --tensorflow <build> --cuda <source> --device <cpu|gpu>
+```
+
+The options are the same as for `run` (without `--grep`). It builds the
+package the same way, then times a residual convolutional network for a
+9x9 board (about 80 million multiply-adds per position):
+
+- inference at batch 256 and 1024, both with `model.predict`'s default
+  batch size (32) and with the whole batch at once;
+- one training step at batch 256.
+
+It also checks that the predictions match tfjs's pure JavaScript CPU backend
+to within 1e-4, and exits with status 1 if they do not, or if a GPU run did
+not use the GPU. A run takes about two minutes and writes
+`fork/test/results/<label>.bench.json` and `<label>.bench.log`.
+
+For example, the fork's package on the GPU:
+
+```sh
+node fork/test/src/cli.ts bench --label fork-gpu --source HEAD \
+    --package bridge-for-tensorflow-to-node --tensorflow package \
+    --cuda package --device gpu
+```
