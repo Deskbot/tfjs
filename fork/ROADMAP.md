@@ -76,10 +76,9 @@ Findings (details in [ARCHITECTURE.md](ARCHITECTURE.md#performance-findings)):
   11.2. On the GPU it trains about 3 times faster than on the CPU.
 - Inference is about 4 times faster again when `model.predict` is given the
   whole batch (`{batchSize}`) instead of its default of 32.
-- What remains is tfjs's op-by-op dispatch, not GPU arithmetic. One upstream
-  kernel (`Step`, used by ReLU gradients) could be made about 23% faster
-  per training step; that needs the human's go-ahead, because it changes an
-  upstream file.
+- tfjs-node's `Step` kernel, used by ReLU gradients, uploaded an array
+  from JavaScript on every call; fixing it made a GPU training step about
+  20% faster. What remains is tfjs's op-by-op dispatch, not GPU arithmetic.
 
 ## Phase 4: packaging and release
 

@@ -249,12 +249,11 @@ From phase 3 (numbers, which describe one machine, are kept locally):
   from the Adam optimiser, about 0.1 ms each. That is tfjs's design
   (tfjs-core and tfjs-layers), the same in upstream, and out of scope for a
   fork that keeps the TypeScript API.
-- One upstream kernel is avoidably slow: tfjs-node's `Step`
-  (`tfjs-node/src/kernels/Step.ts`, used by every ReLU gradient) builds its
-  `ones(x.shape)` operand as a JavaScript array and uploads it on every
-  call. A version made only of TensorFlow ops (`Greater`, `OnesLike`,
-  `SelectV2`, `IsNan`) gave the same values and made a training step about
-  23% faster in a trial. Not applied: it would change an upstream file.
+- One upstream kernel was avoidably slow: tfjs-node's `Step`
+  (`tfjs-node/src/kernels/Step.ts`, used by every ReLU gradient) built its
+  `ones(x.shape)` operand as a JavaScript array and uploaded it on every
+  call. It now uses `onesLike(x)` (see [CHANGES.md](CHANGES.md)), which
+  made a GPU training step about 20% faster with the same test results.
 
 ## Licensing
 
