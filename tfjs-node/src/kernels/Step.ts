@@ -14,8 +14,9 @@
  * limitations under the License.
  * =============================================================================
  */
+// Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
 
-import {backend_util, fill, greater, isNaN as tfIsNan, KernelConfig, ones, scalar, Step, StepAttrs, StepInputs, Tensor, tidy, where} from '@tensorflow/tfjs';
+import {backend_util, fill, greater, isNaN as tfIsNan, KernelConfig, onesLike, scalar, Step, StepAttrs, StepInputs, Tensor, tidy, where} from '@tensorflow/tfjs';
 
 import {createTensorsTypeOpAttr, NodeJSKernelBackend} from '../nodejs_kernel_backend';
 
@@ -30,8 +31,10 @@ export const stepConfig: KernelConfig = {
     const dtype = x.dtype;
     return tidy(() => {
       const nans = tfIsNan(x as Tensor);
+      // onesLike, not ones(x.shape): ones builds the array in JavaScript and
+      // uploads it on every call, which made ReLU gradients slow on a GPU.
       const stepNoNans = where(
-          greater(x as Tensor, scalar(0, dtype)), ones(x.shape),
+          greater(x as Tensor, scalar(0, dtype)), onesLike(x as Tensor),
           fill(x.shape, alpha, dtype));
 
       const opAttrs = [createTensorsTypeOpAttr(

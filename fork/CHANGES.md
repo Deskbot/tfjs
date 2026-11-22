@@ -35,6 +35,14 @@ so they do not need entries.
   broke `SummaryFileWriter.histogram` and the TensorBoard callback's
   histograms. The result is the same `[1, 3]` tensor.
 
+### tfjs-node/src/kernels/Step.ts
+
+- 2026-11-22: The `ones` operand is made with `onesLike(x)` instead of
+  `ones(x.shape)`. `ones` builds the array in JavaScript and uploads it on
+  every call; `Step` runs in every ReLU gradient, so on a GPU this was a
+  large share of a training step (see fork/ARCHITECTURE.md, "Performance
+  findings"). `onesLike` runs as a TensorFlow op on the tensor's device.
+
 <!--
 Entry format:
 
