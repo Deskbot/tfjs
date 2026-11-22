@@ -13,11 +13,12 @@ import {knownTensorFlowSpecs} from './tensorflow.ts';
 
 const USAGE = `Usage:
   node fork/test/src/cli.ts run --label <name> --source <git revision>
-      --package <tfjs-node|tfjs-node-gpu> --tensorflow <build>
+      --package <tfjs-node|tfjs-node-gpu|bridge-for-tensorflow-to-node>
+      --tensorflow <build>
       --cuda <source> --device <cpu|gpu> [--grep <regex>]
   node fork/test/src/cli.ts compare <before.json> <after.json>
 
-TensorFlow builds: ${knownTensorFlowSpecs().join(', ')}
+TensorFlow builds: ${knownTensorFlowSpecs().join(', ')}, or package (the fork's own)
 CUDA sources: ${CUDA_SPEC_HELP}`;
 
 /** Handles `run`: one test run, then a short summary. */

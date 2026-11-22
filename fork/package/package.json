@@ -1,0 +1,37 @@
+{
+  "name": "bridge-for-tensorflow-to-node",
+  "version": "0.0.0",
+  "description": "GPU backend for TensorFlow.js in Node, built on a current TensorFlow and CUDA. A modified version of @tensorflow/tfjs-node-gpu.",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "gypfile": true,
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "install": "node scripts/install.js",
+    "prep": "./prep.sh",
+    "test": "node --test 'scripts/*.test.js' 'tools/*.test.ts'"
+  },
+  "dependencies": {
+    "@mapbox/node-pre-gyp": "1.0.9",
+    "@tensorflow/tfjs": "4.22.0",
+    "google-protobuf": "^3.9.2",
+    "progress": "^2.0.0"
+  },
+  "binary": {
+    "module_name": "tfjs_binding",
+    "module_path": "./lib/napi-v{napi_build_version}",
+    "host": "https://prebuilt-binaries-are-not-published-yet.invalid",
+    "napi_versions": [
+      9
+    ]
+  }
+}

@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Pins the TensorFlow and NVIDIA wheels the package installs.
+//
+// Usage: node fork/package/tools/update-deps-lock.ts <tensorflow version>
+//
+// Writes fork/package/scripts/deps-lock.json, which records the exact wheel
+// files (URL, size, SHA-256) the install script downloads. Moving to a new
+// TensorFlow release is: run this, rebuild, run the test harness, commit.
+//
+// The CUDA wheels are the newest that the TensorFlow wheel's `and-cuda`
+// extra allows: what `pip install tensorflow[and-cuda]` would pick on the
+// day this runs. Rerun it to pick up newer CUDA releases.
+
+import {writeFile} from 'node:fs/promises';
+import path from 'node:path';
+
+import {compareVersions, parseRequirement, satisfies} from './requirements.ts';
+
+const LOCK_PATH = path.join(import.meta.dirname, '..', 'scripts', 'deps-lock.json');
+
+/** The parts of PyPI's JSON API (https://docs.pypi.org/api/json/) used here. */
+interface PypiFile {
+  filename: string;
+  url: string;
+  size: number;
+  digests: {sha256: string};
+  yanked: boolean;
+}
+interface PypiRelease {
+  info: {version: string, requires_dist: string[] | null};
+  urls: PypiFile[];
+}
+interface PypiProject {
+  releases: Record<string, PypiFile[]>;
+}
+
+/** One pinned wheel file. */
+export interface LockedWheel {
+  name: string;
+  version: string;
+  filename: string;
+  url: string;
+  size: number;
+  sha256: string;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  return await response.json() as T;
+}
+
+/**
+ * Picks the one Linux x86-64 file of a release. TensorFlow publishes one per
+ * CPython version; their shared libraries are the same, so the newest
+ * CPython's is taken, which keeps the choice deterministic.
+ */
+export function pickLinuxWheel(files: PypiFile[]): PypiFile {
+  const linux = files.filter(file => !file.yanked &&
+                                     /-manylinux[^-]*_x86_64\.whl$/.test(file.filename));
+  if (linux.length === 0) throw new Error('No Linux x86-64 wheel');
+  const cpython = (file: PypiFile) =>
+      Number(/-cp3(\d+)-/.exec(file.filename)?.[1] ?? 0);
+  linux.sort((a, b) => cpython(b) - cpython(a));
+  if (linux.length > 1 && cpython(linux[0]) === cpython(linux[1])) {
+    throw new Error(`Several Linux x86-64 wheels to choose from: ` +
+                    linux.map(file => file.filename).join(', '));
+  }
+  return linux[0];
+}
+
+function lock(name: string, version: string, file: PypiFile): LockedWheel {
+  return {name, version, filename: file.filename, url: file.url,
+          size: file.size, sha256: file.digests.sha256};
+}
+
+async function main(): Promise<void> {
+  const tfVersion = process.argv[2];
+  if (!tfVersion) throw new Error('Usage: update-deps-lock.ts <tensorflow version>');
+
+  const tf = await getJson<PypiRelease>(
+      `https://pypi.org/pypi/tensorflow/${tfVersion}/json`);
+  const tensorflow = lock('tensorflow', tfVersion, pickLinuxWheel(tf.urls));
+
+  // The and-cuda extra lists the CUDA wheels, with version ranges.
+  const cudaRequirements = (tf.info.requires_dist ?? [])
+      .map(parseRequirement)
+      .filter(requirement => requirement.extra === 'and-cuda');
+  if (cudaRequirements.length === 0) {
+    throw new Error(`tensorflow ${tfVersion} has no and-cuda extra`);
+  }
+
+  const cuda: LockedWheel[] = [];
+  for (const requirement of cudaRequirements) {
+    const project = await getJson<PypiProject>(
+        `https://pypi.org/pypi/${requirement.name}/json`);
+    const candidates = Object.entries(project.releases)
+        .filter(([version, files]) =>
+                    files.some(file => !file.yanked) &&
+                    satisfies(version, requirement.specifiers))
+        .map(([version]) => version)
+        .sort(compareVersions);
+    const version = candidates.at(-1);
+    if (version === undefined) {
+      throw new Error(`No release of ${requirement.name} satisfies ` +
+                      requirement.specifiers.map(s => s.op + s.version).join(','));
+    }
+    const release = await getJson<PypiRelease>(
+        `https://pypi.org/pypi/${requirement.name}/${version}/json`);
+    cuda.push(lock(requirement.name, version, pickLinuxWheel(release.urls)));
+
+    // The NVIDIA wheels depend on each other. Every such dependency must be
+    // in the and-cuda set too, or the install would miss a library.
+    const names = new Set(cudaRequirements.map(r => r.name));
+    for (const dependency of (release.info.requires_dist ?? []).map(parseRequirement)) {
+      if (dependency.extra === null && !names.has(dependency.name)) {
+        throw new Error(`${requirement.name} ${version} needs ` +
+                        `${dependency.name}, which and-cuda does not list`);
+      }
+    }
+  }
+  cuda.sort((a, b) => a.name.localeCompare(b.name));
+
+  const total = [tensorflow, ...cuda].reduce((sum, wheel) => sum + wheel.size, 0);
+  await writeFile(LOCK_PATH, JSON.stringify({
+    comment: 'Generated by fork/package/tools/update-deps-lock.ts. Do not edit.',
+    tensorflow,
+    cuda,
+  }, null, 2) + '\n');
+  console.log(`Wrote ${LOCK_PATH}: TensorFlow ${tfVersion} and ${cuda.length} ` +
+              `CUDA wheels, ${(total / 2 ** 30).toFixed(1)} GiB in all`);
+  for (const wheel of cuda) console.log(`  ${wheel.name} ${wheel.version}`);
+}
+
+await main();

@@ -3,11 +3,12 @@
 // Where the TensorFlow C library for a test run comes from.
 
 import path from 'node:path';
-import {mkdir} from 'node:fs/promises';
+import {mkdir, readFile} from 'node:fs/promises';
 
 import {downloadVerified} from './download.ts';
 import {cacheDir} from './paths.ts';
 import {run} from './process.ts';
+import {parseCudaSpec} from './cuda.ts';
 
 /** A Google-built libtensorflow tarball. */
 interface LibTensorFlowArchive {
@@ -68,4 +69,31 @@ export async function installTensorFlow(
   await mkdir(depsDir, {recursive: true});
   run('tar', ['-xzf', cached, '-C', depsDir]);
   return {spec, url: archive.url, sha256: archive.sha256};
+}
+
+/**
+ * Installs the fork's package's TensorFlow (and, for --cuda package, its
+ * CUDA) by running the package's own scripts/deps.js in the exported copy,
+ * so a run tests exactly what a user's install does. Downloads are shared
+ * through the harness's cache. Any other CUDA source makes the package use
+ * "system" CUDA, which the harness then provides.
+ */
+export async function installPackageDeps(
+    packageDir: string, cudaSpec: string): Promise<TensorFlowSetup & {cudaWheels: string[]}> {
+  const mode = parseCudaSpec(cudaSpec).kind === 'package' ? 'download' : 'system';
+  run(process.execPath, [path.join(packageDir, 'scripts', 'deps.js')], {
+    env: {...process.env, BRIDGE_TF_CACHE: path.join(cacheDir, 'wheels'),
+          BRIDGE_TF_CUDA: mode},
+  });
+  const lock = JSON.parse(
+      await readFile(path.join(packageDir, 'scripts', 'deps-lock.json'), 'utf8'));
+  return {
+    spec: 'package',
+    url: lock.tensorflow.url,
+    sha256: lock.tensorflow.sha256,
+    cudaWheels: mode === 'download' ?
+        lock.cuda.map((wheel: {name: string, version: string}) =>
+                          `${wheel.name} ${wheel.version}`) :
+        [],
+  };
 }

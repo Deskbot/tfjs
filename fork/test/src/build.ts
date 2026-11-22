@@ -15,16 +15,27 @@ export function resolveCommit(revision: string): string {
                          `${revision}^{commit}`]).trim();
 }
 
-/** The upstream packages the harness can assemble. */
-export type PackageName = 'tfjs-node' | 'tfjs-node-gpu';
+/** The fork's own package, in fork/package/. */
+export const FORK_PACKAGE = 'bridge-for-tensorflow-to-node';
+
+/** The packages the harness can assemble: upstream's two and the fork's. */
+export type PackageName = 'tfjs-node' | 'tfjs-node-gpu' | typeof FORK_PACKAGE;
 
 export function isPackageName(name: string): name is PackageName {
-  return name === 'tfjs-node' || name === 'tfjs-node-gpu';
+  return name === 'tfjs-node' || name === 'tfjs-node-gpu' || name === FORK_PACKAGE;
 }
 
+/** Where each package lives in the repository, and the script that copies
+ * tfjs-node's sources into it (none for tfjs-node itself). */
+const PACKAGE_LAYOUT: Record<PackageName, {folder: string, prep: string | null}> = {
+  'tfjs-node': {folder: 'tfjs-node', prep: null},
+  'tfjs-node-gpu': {folder: 'tfjs-node-gpu', prep: 'prep-gpu.sh'},
+  [FORK_PACKAGE]: {folder: 'fork/package', prep: 'prep.sh'},
+};
+
 /**
- * Exports the package as it is at `commit` into `runDir`/<package> and
- * returns that folder.
+ * Exports the package as it is at `commit` into `runDir`, at the same path
+ * as in the repository, and returns that folder.
  *
  * `git archive` takes the committed tree, not the working copy, so a result
  * always describes a commit that anyone can check out again.
@@ -33,20 +44,21 @@ export function isPackageName(name: string): name is PackageName {
  * them in from tfjs-node, and we run that script rather than copy them
  * ourselves. The difference matters: tfjs-node turns on GPU-only behaviour
  * when its package.json name is @tensorflow/tfjs-node-gpu
- * (NodeJSKernelBackend.isGPUPackage), not when it finds a GPU.
+ * (NodeJSKernelBackend.isGPUPackage), not when it finds a GPU. The fork's
+ * package is assembled the same way, by its own prep.sh.
  */
 export function exportSource(commit: string, runDir: string,
                              packageName: PackageName): string {
   const archive = path.join(runDir, 'source.tar');
-  const folders = packageName === 'tfjs-node-gpu' ?
-      ['tfjs-node', 'tfjs-node-gpu'] :
-      ['tfjs-node'];
+  const layout = PACKAGE_LAYOUT[packageName];
+  const folders = layout.folder === 'tfjs-node' ? ['tfjs-node'] :
+                                                 ['tfjs-node', layout.folder];
   run('git', ['-C', repoRoot, 'archive', '--format=tar', `--output=${archive}`,
               commit, ...folders]);
   run('tar', ['-xf', archive, '-C', runDir]);
-  const packageDir = path.join(runDir, packageName);
-  if (packageName === 'tfjs-node-gpu') {
-    run('bash', ['prep-gpu.sh'], {cwd: packageDir});
+  const packageDir = path.join(runDir, ...layout.folder.split('/'));
+  if (layout.prep !== null) {
+    run('bash', [layout.prep], {cwd: packageDir});
   }
   return packageDir;
 }

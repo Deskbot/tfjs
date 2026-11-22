@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "Maintainer tools for the package; not published. Declares ES modules for the TypeScript files Node runs directly.",
+  "type": "module"
+}

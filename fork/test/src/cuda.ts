@@ -14,6 +14,7 @@ import {capture, run} from './process.ts';
 /** A parsed --cuda option. */
 export type CudaSpec =
     | {kind: 'none'}
+    | {kind: 'package'}
     | {kind: 'system'}
     | {kind: 'dir', path: string}
     | {kind: 'image', image: string};
@@ -37,11 +38,13 @@ export interface CudaSetup {
 }
 
 export const CUDA_SPEC_HELP =
-    'none | system | dir:<folder of CUDA libraries> | image:<docker image>';
+    'none | package | system | dir:<folder of CUDA libraries> | ' +
+    'image:<docker image>';
 
 /** Parses a --cuda option, throwing on anything it does not recognise. */
 export function parseCudaSpec(spec: string): CudaSpec {
   if (spec === 'none') return {kind: 'none'};
+  if (spec === 'package') return {kind: 'package'};
   if (spec === 'system') return {kind: 'system'};
   const colon = spec.indexOf(':');
   const kind = colon === -1 ? '' : spec.slice(0, colon);
@@ -61,6 +64,12 @@ export async function prepareCuda(spec: string): Promise<CudaSetup> {
   const parsed = parseCudaSpec(spec);
   switch (parsed.kind) {
     case 'none':
+      return {spec, libraryDirs: [], toolkitRoot: null, details: {}};
+    case 'package':
+      // The fork's package installs its pinned CUDA wheels itself (see
+      // installPackageDeps), next to TensorFlow, where TensorFlow finds them
+      // with no help. Setting nothing here means the run tests exactly what
+      // a user's install does.
       return {spec, libraryDirs: [], toolkitRoot: null, details: {}};
     case 'system':
       // Nothing to set up: the dynamic loader and PATH find whatever the

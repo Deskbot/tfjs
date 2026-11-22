@@ -7,12 +7,13 @@ import {createWriteStream, existsSync} from 'node:fs';
 import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 
-import {buildAddon, exportSource, resolveCommit, type PackageName} from './build.ts';
+import {buildAddon, exportSource, FORK_PACKAGE, resolveCommit, type PackageName} from './build.ts';
+import {parseCudaSpec} from './cuda.ts';
 import {prepareCuda, type CudaSetup} from './cuda.ts';
 import {describeHost} from './environment.ts';
 import {harnessDir, portablePath, reporterPath, resultsDir, workRoot} from './paths.ts';
 import {countByStatus, parseEvents, type RunResult, type TestProcessFacts} from './results.ts';
-import {installTensorFlow} from './tensorflow.ts';
+import {installPackageDeps, installTensorFlow} from './tensorflow.ts';
 import {prepareTfjsPackages} from './tfjs_packages.ts';
 
 export type Device = 'cpu' | 'gpu';
@@ -33,6 +34,23 @@ export interface RunOptions {
   grep?: string;
 }
 
+/**
+ * Throws unless the package, TensorFlow and CUDA options fit together. The
+ * fork's package brings its own TensorFlow, so it takes `--tensorflow
+ * package`, and only it can supply `--cuda package`.
+ */
+export function checkCombination(options: Pick<RunOptions, 'packageName' | 'tensorflow' | 'cuda'>): void {
+  const isFork = options.packageName === FORK_PACKAGE;
+  if (isFork !== (options.tensorflow === 'package')) {
+    throw new Error(isFork ?
+        `${FORK_PACKAGE} installs its own TensorFlow: use --tensorflow package` :
+        `--tensorflow package is only for ${FORK_PACKAGE}`);
+  }
+  if (!isFork && parseCudaSpec(options.cuda).kind === 'package') {
+    throw new Error(`--cuda package is only for ${FORK_PACKAGE}`);
+  }
+}
+
 /** Throws unless a label is safe to use in file names. */
 export function validateLabel(label: string): void {
   if (!/^[A-Za-z0-9._-]+$/.test(label)) {
@@ -48,6 +66,7 @@ export function validateLabel(label: string): void {
  */
 export async function runSuite(options: RunOptions): Promise<RunResult> {
   validateLabel(options.label);
+  checkCombination(options);
   const startedAt = new Date().toISOString();
   const commit = resolveCommit(options.source);
   const host = describeHost();
@@ -63,7 +82,8 @@ export async function runSuite(options: RunOptions): Promise<RunResult> {
   await mkdir(resultsDir, {recursive: true});
 
   const sourceDir = exportSource(commit, runDir, options.packageName);
-  const tensorflow =
+  const tensorflow = options.packageName === FORK_PACKAGE ?
+      await installPackageDeps(sourceDir, options.cuda) :
       await installTensorFlow(options.tensorflow, path.join(sourceDir, 'deps'));
   const cuda = await prepareCuda(options.cuda);
   await prepareTfjsPackages();

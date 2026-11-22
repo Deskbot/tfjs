@@ -11,3 +11,21 @@
 # Upstream's root .gitignore ignores package-lock.json (it uses yarn). The
 # harness's lockfile pins the exact packages behind each baseline, so keep it.
 !/test/package-lock.json
+# Upstream's root .gitignore ignores every folder called "package"; ours is
+# the npm package, so keep it.
+!/package/
+# The package's generated and copied files: its libraries (deps/), the
+# sources prep.sh copies in from tfjs-node, and build output.
+/package/deps/
+/package/deps.part/
+/package/src/
+/package/binding/
+/package/test_objects/
+/package/tsconfig.json
+/package/tsconfig.test.json
+/package/build/
+/package/lib/
+/package/dist/
+/package/node_modules/
+# Upstream ignores *.zip; the zip reader's test fixtures must be committed.
+!/package/scripts/testdata/*.zip
