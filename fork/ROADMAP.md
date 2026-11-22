@@ -55,10 +55,13 @@ What it took, beyond the package itself:
   [CHANGES.md](CHANGES.md)): GPU-only kernel features no longer depend on
   the package name, and histogram summaries no longer concatenate scalars.
 
+Tested after phase 3: a packed tarball installed into an empty project,
+with `scripts/install.js` run by hand with npm's own node-gyp, compiled on
+the host and ran on the GPU with a plain `require`.
+
 Not yet tested:
 
-- the real `npm install` path (`scripts/install.js` compiling with npm's
-  node-gyp on the user's machine);
+- the install script run by npm itself, after the user approves it;
 - `BRIDGE_TF_CUDA=system`, with a CUDA 12 installed on the machine;
 - the package on a machine without a GPU.
 
