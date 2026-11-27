@@ -1,3 +1,14 @@
+> **This is a fork** of [TensorFlow.js](https://github.com/tensorflow/tfjs).
+> Its purpose is to run tfjs-node on a GPU with a current TensorFlow and
+> CUDA, instead of the TensorFlow 2.9.1 and CUDA 11.2 of the last upstream
+> release, published to npm as `bridge-for-tensorflow-to-node`. Everything
+> the fork adds is in [fork/](fork/README.md); the few upstream files it
+> changes are listed in [fork/CHANGES.md](fork/CHANGES.md).
+> The author(s) and this project are not affiliated with or endorsed by Google.
+> The rest of this README is upstream's.
+>
+> Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
+
 # TensorFlow.js
 
 TensorFlow.js is an open-source hardware-accelerated JavaScript library for

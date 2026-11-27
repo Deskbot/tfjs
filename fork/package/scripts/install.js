@@ -6,7 +6,7 @@
  * libraries (see deps.js), then compiles the native addon.
  *
  * Compiling needs a C++ compiler, make and Python 3 on the machine, as for
- * any native addon. Prebuilt addons are planned (see fork/ROADMAP.md).
+ * any native addon; build-tools.js checks for them first.
  *
  * BRIDGE_TF_SKIP_BUILD=1 skips the compile, for builds done elsewhere (the
  * test harness compiles in its build container).
@@ -15,6 +15,7 @@
 const {spawnSync} = require('node:child_process');
 const path = require('node:path');
 
+const {checkBuildTools} = require('./build-tools.js');
 const {installDeps} = require('./deps.js');
 
 const PACKAGE_DIR = path.join(__dirname, '..');
@@ -56,8 +57,11 @@ function buildAddon() {
 }
 
 async function main() {
+  const build = process.env.BRIDGE_TF_SKIP_BUILD !== '1';
+  // Check before the download, so a missing tool costs seconds, not 3 GB.
+  if (build) checkBuildTools();
   await installDeps();
-  if (process.env.BRIDGE_TF_SKIP_BUILD === '1') {
+  if (!build) {
     console.log('BRIDGE_TF_SKIP_BUILD=1: not compiling the addon');
     return;
   }

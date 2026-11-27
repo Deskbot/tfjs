@@ -22,6 +22,12 @@ so they do not need entries.
 
 ## Modified files
 
+### README.md
+
+- 2026-11-27: A note above the first line says what the fork is for and
+  points to `fork/` and this file. It is the file's only change, so
+  upstream edits to the README merge cleanly.
+
 ### tfjs-node/src/nodejs_kernel_backend.ts
 
 - 2026-11-22: `isGPUPackage` is now also true when TensorFlow is using a GPU
