@@ -57,12 +57,70 @@ After a sync, rebuild and run the tests (see below) before releasing.
 
 ## Building
 
-The addon compiles inside a container (`fork/docker/`), so the host needs
-only Docker:
+The npm package is in [package/](package/). To build it by hand, run these
+steps from the repository root. You need Node and Docker: the addon is
+compiled inside a container (see below), so the host needs no compiler.
+Everything the steps create is git-ignored.
+
+1. Copy in the sources the package shares with upstream's `tfjs-node/`
+   ```sh
+   ./fork/package/prep.sh
+   ```
+
+2. Install the package's JavaScript dependencies, without running its own
+   install script yet:
+
+   ```sh
+   (cd fork/package && npm install --ignore-scripts)
+   ```
+
+3. Run the package's install script in the container. It downloads
+   TensorFlow and CUDA into `fork/package/deps/`, then compiles the addon
+   into `fork/package/lib/`, exactly as it does on a user's machine:
+
+   ```sh
+   fork/docker/run.sh bash -c \
+       'cd fork/package && BRIDGE_TF_CACHE=/work/fork/.cache/wheels npm run install'
+   ```
+
+   The first build downloads 3.1 GiB of wheels into `fork/.cache/wheels/`;
+   later builds reuse them.
+
+4. Compile the TypeScript into `fork/package/dist/`:
+
+   ```sh
+   (cd fork/package && npx -p typescript@5.9.3 tsc --sourceMap false --noCheck &&
+       mkdir -p dist/proto && cp src/proto/api_pb.js dist/proto/)
+   ```
+
+To check the result, this should print `true` on a machine with an NVIDIA
+GPU:
 
 ```sh
-fork/docker/run.sh <command>     # e.g. fork/docker/run.sh node --version
+node -e "const tf = require('./fork/package'); console.log(tf.backend().isUsingGpuDevice)"
 ```
+
+The test harness (see below) does steps 1 to 3 by itself for every run, in
+a fresh copy of a chosen commit, so you only need these steps to try the
+package directly.
+
+### The build container
+
+`fork/docker/run.sh` runs any command in the container:
+
+```sh
+fork/docker/run.sh <command> [arguments...]    # e.g. fork/docker/run.sh node --version
+```
+
+- The repository is mounted at `/work`, and the command starts there, so
+  give paths relative to the repository root. Files outside the repository
+  are not visible.
+- The command runs as your user, so files it creates belong to you.
+- The container's home folder is kept in a Docker volume, so npm's and
+  node-gyp's caches survive between runs.
+- To run several commands, wrap them in `bash -c '...'`. Otherwise your own
+  shell runs everything after `&&` on the host.
+- `fork/docker/run.sh bash` opens a shell in the container.
 
 The first run builds the image, which downloads a few hundred MB.
 
