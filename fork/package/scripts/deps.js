@@ -3,7 +3,19 @@
 
 /**
  * Downloads the TensorFlow and NVIDIA CUDA wheels pinned in deps-lock.json
- * and unpacks the parts the addon needs into deps/:
+ * and unpacks the parts the addon needs into deps/.
+ *
+ * A wheel (.whl) is Python's package format: a zip archive whose contents
+ * pip copies as they are into site-packages/. Google publishes TensorFlow's
+ * compiled libraries on PyPI only as wheels (the `tensorflow` package), and
+ * NVIDIA publishes CUDA and cuDNN the same way (the `nvidia-*` packages).
+ * We use them, even though nothing here involves Python, because they hold
+ * current prebuilt libraries and TensorFlow's libraries are built to find
+ * CUDA where the NVIDIA wheels put it (see below). Neither Python nor pip is
+ * needed:
+ * this script downloads the wheels and unzips the files it wants from them.
+ *
+ * What ends up in deps/:
  *
  *   deps/tensorflow/libtensorflow_cc.so.2, libtensorflow_framework.so.2
  *   deps/tensorflow/include/...   the C API headers (needed only to compile)
@@ -152,7 +164,12 @@ function isDirectoryEntry(name) {
   return name.endsWith('/');
 }
 
-/** Unpacks the entries of a wheel that `isNeeded` selects into `target`. */
+/**
+ * Unpacks the entries of a wheel that `isNeeded` selects into `target`. A
+ * wheel is an ordinary zip file, so the zip reader is all that is needed.
+ * Entry names are paths relative to site-packages/, which is why the result
+ * mirrors a pip install.
+ */
 async function unpack(wheelPath, isNeeded, target) {
   const entries = (await listEntries(wheelPath))
       .filter(entry => !isDirectoryEntry(entry.name) && isNeeded(entry.name));
