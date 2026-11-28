@@ -8,7 +8,7 @@
  * Compiling needs a C++ compiler, make and Python 3 on the machine, as for
  * any native addon; build-tools.js checks for them first.
  *
- * BRIDGE_TF_SKIP_BUILD=1 skips the compile, for builds done elsewhere (the
+ * TFJS_NODE_GPU_CONTINUED_SKIP_BUILD=1 skips the compile, for builds done elsewhere (the
  * test harness compiles in its build container).
  */
 
@@ -57,12 +57,12 @@ function buildAddon() {
 }
 
 async function main() {
-  const build = process.env.BRIDGE_TF_SKIP_BUILD !== '1';
+  const build = process.env.TFJS_NODE_GPU_CONTINUED_SKIP_BUILD !== '1';
   // Check before the download, so a missing tool costs seconds, not 3 GB.
   if (build) checkBuildTools();
   await installDeps();
   if (!build) {
-    console.log('BRIDGE_TF_SKIP_BUILD=1: not compiling the addon');
+    console.log('TFJS_NODE_GPU_CONTINUED_SKIP_BUILD=1: not compiling the addon');
     return;
   }
   buildAddon();

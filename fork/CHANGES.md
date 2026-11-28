@@ -8,7 +8,7 @@ ways:
    licence header, in the file's comment syntax:
 
    ```
-   Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
+   Modified for tfjs-node-gpu-continued; see fork/CHANGES.md.
    ```
 
    Putting it after the header keeps it away from the code, which makes

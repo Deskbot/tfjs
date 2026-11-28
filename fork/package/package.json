@@ -1,5 +1,5 @@
 {
-  "name": "bridge-for-tensorflow-to-node",
+  "name": "tfjs-node-gpu-continued",
   "version": "0.0.0",
   "description": "GPU backend for TensorFlow.js in Node, built on a current TensorFlow and CUDA. A modified version of @tensorflow/tfjs-node-gpu.",
   "license": "Apache-2.0",

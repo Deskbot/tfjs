@@ -1,7 +1,7 @@
 # Roadmap
 
 The phases of moving `tfjs-node-gpu` from TensorFlow 2.9.1 to a current
-TensorFlow, published as `bridge-for-tensorflow-to-node`. Keep this file up
+TensorFlow, published as `tfjs-node-gpu-continued`. Keep this file up
 to date as phases finish or plans change.
 
 The rule that orders the phases: **the test harness and a baseline come
@@ -62,7 +62,7 @@ the host and ran on the GPU with a plain `require`.
 Not yet tested:
 
 - the install script run by npm itself, after the user approves it;
-- `BRIDGE_TF_CUDA=system`, with a CUDA 12 installed on the machine;
+- `TFJS_NODE_GPU_CONTINUED_CUDA=system`, with a CUDA 12 installed on the machine;
 - the package on a machine without a GPU.
 
 ## Phase 3: benchmarks (done, 2026-11-22)

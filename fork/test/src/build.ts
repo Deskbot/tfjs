@@ -16,7 +16,7 @@ export function resolveCommit(revision: string): string {
 }
 
 /** The fork's own package, in fork/package/. */
-export const FORK_PACKAGE = 'bridge-for-tensorflow-to-node';
+export const FORK_PACKAGE = 'tfjs-node-gpu-continued';
 
 /** The packages the harness can assemble: upstream's two and the fork's. */
 export type PackageName = 'tfjs-node' | 'tfjs-node-gpu' | typeof FORK_PACKAGE;

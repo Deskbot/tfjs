@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-// Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
+// Modified for tfjs-node-gpu-continued; see fork/CHANGES.md.
 
 import {backend_util, fill, greater, isNaN as tfIsNan, KernelConfig, onesLike, scalar, Step, StepAttrs, StepInputs, Tensor, tidy, where} from '@tensorflow/tfjs';
 

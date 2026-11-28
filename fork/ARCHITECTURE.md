@@ -8,9 +8,10 @@ anything under `fork/` or any upstream file.
 1. **Easy upstream merges.** Upstream (`tensorflow/tfjs`) still gets
    occasional commits. We must be able to merge them without
    re-applying our work by hand.
-2. **A separate npm package.** The fork publishes as `bridge-for-tensorflow-to-node`
-   (a "for TensorFlow" name, because TensorFlow is a Google trademark), and
-   must never collide with `@tensorflow/tfjs-node-gpu`.
+2. **A separate npm package.** The fork publishes as `tfjs-node-gpu-continued`
+   (named after the package it continues), must never collide with
+   `@tensorflow/tfjs-node-gpu`, and must not present itself as Google's,
+   because TensorFlow is a Google trademark.
 3. **Apache 2.0 compliance.** Keep the licence and notices, mark modified
    files, and do not redistribute third-party binaries.
 4. **Reproducible native builds.** The addon builds in a container against a

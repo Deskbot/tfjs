@@ -1,4 +1,4 @@
-bridge-for-tensorflow-to-node
+tfjs-node-gpu-continued
 
 This package is a modified version of TensorFlow.js for Node.js
 (@tensorflow/tfjs-node-gpu), from https://github.com/tensorflow/tfjs.

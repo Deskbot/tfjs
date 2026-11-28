@@ -14,7 +14,7 @@
  * limitations under the License.
  * =============================================================================
  */
-// Modified for bridge-for-tensorflow-to-node; see fork/CHANGES.md.
+// Modified for tfjs-node-gpu-continued; see fork/CHANGES.md.
 
 import * as tf from '@tensorflow/tfjs';
 import {backend_util, BackendTimingInfo, DataId, DataType, KernelBackend, ModelTensorInfo, Rank, Scalar, scalar, ScalarLike, Tensor, Tensor1D, Tensor2D, Tensor3D, Tensor4D, TensorInfo, tidy, util} from '@tensorflow/tfjs';

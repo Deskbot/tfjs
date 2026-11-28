@@ -18,8 +18,8 @@ fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(git -C "${script_dir}" rev-parse --show-toplevel)"
-image="bridge-for-tensorflow-to-node-build"
-cache_volume="bridge-for-tensorflow-to-node-home"
+image="tfjs-node-gpu-continued-build"
+cache_volume="tfjs-node-gpu-continued-home"
 
 # --quiet: the build is a no-op on most runs, and its progress output would
 # bury the output of the command itself. Errors are still shown.

@@ -7,7 +7,7 @@ Instructions for AI agents working in this repository. Edit this file
 
 A fork of the TensorFlow.js monorepo (`tensorflow/tfjs`). The fork's only
 product is a GPU build of `tfjs-node`, published to npm as
-`bridge-for-tensorflow-to-node`, that runs on a **current** TensorFlow C
+`tfjs-node-gpu-continued`, that runs on a **current** TensorFlow C
 library and CUDA instead of TensorFlow 2.9.1 / CUDA 11.2. The TypeScript API stays the same as upstream.
 
 Everything else in the monorepo is upstream code we carry unchanged so that
@@ -74,8 +74,10 @@ need the GPU may run on the host, because they need only the NVIDIA driver.
   minutes.
 - Never run `npm audit fix --force`.
 - Commit freely on `fork-main`. Never push (to `origin` or anywhere else)
-  or publish to npm without explicit approval. The package name is `bridge-for-tensorflow-to-node`
-  (TensorFlow is a Google trademark, hence the "for TensorFlow" form); do
-  not change it without the human's say-so.
+  or publish to npm without explicit approval. The package name is
+  `tfjs-node-gpu-continued`; do not change it without the human's say-so.
+  TensorFlow is a Google trademark, so nothing we publish may suggest the
+  package is Google's: keep the "not affiliated with Google" line in its
+  README.
 - Keep the human's personal details out of anything sent to external
   services and out of published files.

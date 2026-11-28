@@ -19,10 +19,10 @@
  * user's machine, under their own licences.
  *
  * Environment variables:
- *   BRIDGE_TF_CACHE  where downloaded wheels are kept, so that reinstalling
+ *   TFJS_NODE_GPU_CONTINUED_CACHE  where downloaded wheels are kept, so that reinstalling
  *                    does not download 3 GB again (default
- *                    ~/.cache/bridge-for-tensorflow-to-node)
- *   BRIDGE_TF_CUDA   "download" (default) to install the pinned CUDA
+ *                    ~/.cache/tfjs-node-gpu-continued)
+ *   TFJS_NODE_GPU_CONTINUED_CUDA   "download" (default) to install the pinned CUDA
  *                    wheels, or "system" to use CUDA installed on the
  *                    machine instead (it must suit the pinned TensorFlow)
  *
@@ -78,16 +78,16 @@ function isNeededTensorFlowFile(name) {
 
 /** Reads the CUDA mode, rejecting anything but the two known values. */
 function cudaMode(env) {
-  const mode = env.BRIDGE_TF_CUDA ?? 'download';
+  const mode = env.TFJS_NODE_GPU_CONTINUED_CUDA ?? 'download';
   if (mode !== 'download' && mode !== 'system') {
-    throw new Error(`BRIDGE_TF_CUDA must be "download" or "system", not "${mode}"`);
+    throw new Error(`TFJS_NODE_GPU_CONTINUED_CUDA must be "download" or "system", not "${mode}"`);
   }
   return mode;
 }
 
 function cacheDir(env) {
-  return env.BRIDGE_TF_CACHE ??
-      path.join(os.homedir(), '.cache', 'bridge-for-tensorflow-to-node');
+  return env.TFJS_NODE_GPU_CONTINUED_CACHE ??
+      path.join(os.homedir(), '.cache', 'tfjs-node-gpu-continued');
 }
 
 /** A pass-through stream that computes a SHA-256. */

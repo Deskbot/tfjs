@@ -44,11 +44,11 @@ test('isNeededTensorFlowFile_pythonAndOtherHeaders_skipped', () => {
 
 test('cudaMode_unset_defaultsToDownload', () => {
   assert.equal(cudaMode({}), 'download');
-  assert.equal(cudaMode({BRIDGE_TF_CUDA: 'system'}), 'system');
+  assert.equal(cudaMode({TFJS_NODE_GPU_CONTINUED_CUDA: 'system'}), 'system');
 });
 
 test('cudaMode_unknownValue_throws', () => {
-  assert.throws(() => cudaMode({BRIDGE_TF_CUDA: 'auto'}), /must be "download" or "system"/);
+  assert.throws(() => cudaMode({TFJS_NODE_GPU_CONTINUED_CUDA: 'auto'}), /must be "download" or "system"/);
 });
 
 test('isDirectoryEntry_folderAndFileNames_toldApart', () => {

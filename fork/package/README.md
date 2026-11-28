@@ -1,4 +1,4 @@
-# bridge-for-tensorflow-to-node
+# tfjs-node-gpu-continued
 
 TensorFlow.js for Node on an NVIDIA GPU, running on a current TensorFlow
 (2.21) and CUDA (12.9) instead of the TensorFlow 2.9.1 and CUDA 11.2 of the
@@ -23,9 +23,9 @@ TensorFlow is a trademark of Google LLC.
 ## Installing
 
 ```sh
-npm install bridge-for-tensorflow-to-node
-npm approve-scripts bridge-for-tensorflow-to-node
-npm rebuild bridge-for-tensorflow-to-node
+npm install tfjs-node-gpu-continued
+npm approve-scripts tfjs-node-gpu-continued
+npm rebuild tfjs-node-gpu-continued
 ```
 
 npm blocks packages' install scripts until you approve them, and this
@@ -40,7 +40,7 @@ package needs its install script. The script:
 4. compiles the native addon.
 
 The downloads (about 3.2 GB) are cached in
-`~/.cache/bridge-for-tensorflow-to-node`, so reinstalling does not download
+`~/.cache/tfjs-node-gpu-continued`, so reinstalling does not download
 them again. The libraries are downloaded from their publishers rather than
 shipped in this package, and are used under their own licences, including
 NVIDIA's.
@@ -49,15 +49,15 @@ Settings, as environment variables during the install:
 
 | Variable | Effect |
 |---|---|
-| `BRIDGE_TF_CACHE` | Where to cache the downloads. |
-| `BRIDGE_TF_CUDA=system` | Use a CUDA 12 already installed on the machine instead of downloading one (not yet tested). |
+| `TFJS_NODE_GPU_CONTINUED_CACHE` | Where to cache the downloads. |
+| `TFJS_NODE_GPU_CONTINUED_CUDA=system` | Use a CUDA 12 already installed on the machine instead of downloading one (not yet tested). |
 
 ## Using it
 
 Import it wherever you would import the original:
 
 ```js
-const tf = require('bridge-for-tensorflow-to-node');
+const tf = require('tfjs-node-gpu-continued');
 ```
 
 The API is the original's, so its

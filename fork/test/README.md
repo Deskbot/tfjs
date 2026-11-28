@@ -86,6 +86,6 @@ For example, the fork's package on the GPU:
 
 ```sh
 node fork/test/src/cli.ts bench --label fork-gpu --source HEAD \
-    --package bridge-for-tensorflow-to-node --tensorflow package \
+    --package tfjs-node-gpu-continued --tensorflow package \
     --cuda package --device gpu
 ```

@@ -1,5 +1,5 @@
 {
-  "name": "bridge-for-tensorflow-to-node-test-harness",
+  "name": "tfjs-node-gpu-continued-test-harness",
   "private": true,
   "description": "Runs the tfjs-node test suite against chosen TensorFlow and CUDA builds. Never published.",
   "license": "Apache-2.0",

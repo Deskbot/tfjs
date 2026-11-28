@@ -17,7 +17,7 @@
  * dlopen of an already-loaded soname returns that library without
  * searching. cuSOLVER finds its own dependencies through its own RUNPATH.
  *
- * Prints nothing when deps/ has no cuSOLVER (BRIDGE_TF_CUDA=system): the
+ * Prints nothing when deps/ has no cuSOLVER (TFJS_NODE_GPU_CONTINUED_CUDA=system): the
  * system's CUDA is then in the loader's normal search path.
  */
 

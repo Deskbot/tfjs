@@ -14,7 +14,7 @@ import {knownTensorFlowSpecs} from './tensorflow.ts';
 
 const USAGE = `Usage:
   node fork/test/src/cli.ts run --label <name> --source <git revision>
-      --package <tfjs-node|tfjs-node-gpu|bridge-for-tensorflow-to-node>
+      --package <tfjs-node|tfjs-node-gpu|tfjs-node-gpu-continued>
       --tensorflow <build>
       --cuda <source> --device <cpu|gpu> [--grep <regex>]
   node fork/test/src/cli.ts bench (the same options as run, without --grep)
@@ -43,7 +43,7 @@ function targetOptions(values: Record<string, string | undefined>):
   }
   if (!isPackageName(values.package!)) {
     throw new Error(`--package must be tfjs-node, tfjs-node-gpu or ` +
-                    `bridge-for-tensorflow-to-node, not "${values.package}"`);
+                    `tfjs-node-gpu-continued, not "${values.package}"`);
   }
   if (values.device !== 'cpu' && values.device !== 'gpu') {
     throw new Error(`--device must be cpu or gpu, not "${values.device}"`);

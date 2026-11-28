@@ -2,7 +2,7 @@
 
 This folder holds everything this fork adds to the TensorFlow.js monorepo.
 The aim is a GPU build of `tfjs-node` on a current TensorFlow and CUDA,
-published to npm as `bridge-for-tensorflow-to-node`. See [ARCHITECTURE.md](ARCHITECTURE.md)
+published to npm as `tfjs-node-gpu-continued`. See [ARCHITECTURE.md](ARCHITECTURE.md)
 for how it is built, and [CHANGES.md](CHANGES.md) for the upstream files it
 modifies.
 
@@ -80,7 +80,7 @@ Everything the steps create is git-ignored.
 
    ```sh
    fork/docker/run.sh bash -c \
-       'cd fork/package && BRIDGE_TF_CACHE=/work/fork/.cache/wheels npm run install'
+       'cd fork/package && TFJS_NODE_GPU_CONTINUED_CACHE=/work/fork/.cache/wheels npm run install'
    ```
 
    The first build downloads 3.1 GiB of wheels into `fork/.cache/wheels/`;

@@ -82,8 +82,8 @@ export async function installPackageDeps(
     packageDir: string, cudaSpec: string): Promise<TensorFlowSetup & {cudaWheels: string[]}> {
   const mode = parseCudaSpec(cudaSpec).kind === 'package' ? 'download' : 'system';
   run(process.execPath, [path.join(packageDir, 'scripts', 'deps.js')], {
-    env: {...process.env, BRIDGE_TF_CACHE: path.join(cacheDir, 'wheels'),
-          BRIDGE_TF_CUDA: mode},
+    env: {...process.env, TFJS_NODE_GPU_CONTINUED_CACHE: path.join(cacheDir, 'wheels'),
+          TFJS_NODE_GPU_CONTINUED_CUDA: mode},
   });
   const lock = JSON.parse(
       await readFile(path.join(packageDir, 'scripts', 'deps-lock.json'), 'utf8'));

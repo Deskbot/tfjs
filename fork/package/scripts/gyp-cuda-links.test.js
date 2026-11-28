@@ -29,7 +29,7 @@ test('linkArguments_cusolverInstalled_linksIt', () => {
 });
 
 test('linkArguments_systemCuda_returnsNothing', () => {
-  // Given BRIDGE_TF_CUDA=system, deps/ has no nvidia/ folder at all.
+  // Given TFJS_NODE_GPU_CONTINUED_CUDA=system, deps/ has no nvidia/ folder at all.
   const deps = fs.mkdtempSync(path.join(os.tmpdir(), 'deps-'));
 
   assert.deepEqual(linkArguments(deps), []);

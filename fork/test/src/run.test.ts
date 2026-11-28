@@ -8,12 +8,12 @@ import {checkCombination, validateLabel} from './run.ts';
 test('checkCombination_forkWithItsOwnLibraries_accepted', () => {
   for (const cuda of ['package', 'system', 'image:nvidia/cuda:12.9.1-cudnn-devel-ubuntu24.04']) {
     assert.doesNotThrow(() => checkCombination(
-        {packageName: 'bridge-for-tensorflow-to-node', tensorflow: 'package', cuda}));
+        {packageName: 'tfjs-node-gpu-continued', tensorflow: 'package', cuda}));
   }
 });
 
 test('checkCombination_forkWithUpstreamTensorFlow_throws', () => {
-  assert.throws(() => checkCombination({packageName: 'bridge-for-tensorflow-to-node',
+  assert.throws(() => checkCombination({packageName: 'tfjs-node-gpu-continued',
                                         tensorflow: 'libtensorflow:gpu-2.9.1', cuda: 'package'}),
                 /use --tensorflow package/);
 });
@@ -21,7 +21,7 @@ test('checkCombination_forkWithUpstreamTensorFlow_throws', () => {
 test('checkCombination_upstreamWithPackageLibraries_throws', () => {
   assert.throws(() => checkCombination(
                     {packageName: 'tfjs-node-gpu', tensorflow: 'package', cuda: 'system'}),
-                /only for bridge-for-tensorflow-to-node/);
+                /only for tfjs-node-gpu-continued/);
   assert.throws(() => checkCombination({packageName: 'tfjs-node-gpu',
                                         tensorflow: 'libtensorflow:gpu-2.9.1', cuda: 'package'}),
                 /--cuda package is only for/);
