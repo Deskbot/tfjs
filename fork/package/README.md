@@ -88,7 +88,6 @@ model.predict(input, {batchSize: input.shape[0]});
 - Works on current Node versions.
 - Linux x86-64 only.
 - The addon is compiled on your machine; there are no prebuilt binaries.
-- ReLU gradients are faster on the GPU (training is about 20% faster).
 - Some TensorFlow error messages are worded differently.
 
 ## Licence

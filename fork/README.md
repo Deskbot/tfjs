@@ -14,7 +14,6 @@ Remotes:
 
 - `upstream` is Google's repository (`git@github.com:tensorflow/tfjs.git`).
   Its push URL is set to `DISABLED` so nothing gets pushed there by mistake.
-- `origin` is our own repository, `pi:git/tfjs`.
 
 To set up a fresh clone the same way:
 
@@ -23,11 +22,6 @@ git clone pi:git/tfjs && cd tfjs
 git remote add upstream git@github.com:tensorflow/tfjs.git
 git remote set-url --push upstream DISABLED
 ```
-
-To have the repository show up as a fork on GitHub, create it with GitHub's
-Fork button (or `gh repo fork tensorflow/tfjs --clone=false`), add it as a
-second remote, for example `github`, and push `fork-main` there. Pushing to
-a repository created any other way will not link it to `tensorflow/tfjs`.
 
 Branches:
 

@@ -7,9 +7,6 @@
 # TensorFlow wheels (manylinux_2_27) and for official Node binaries (which
 # need 2.28 from Node 24), and old enough for most users' systems. See
 # fork/ARCHITECTURE.md.
-#
-# Pin the base image by digest (FROM ...@sha256:...) once a working build has
-# been confirmed, so that rebuilds are reproducible.
 FROM quay.io/pypa/manylinux_2_28_x86_64
 
 # The Node version the addon is built and tested with. Change it here only.
