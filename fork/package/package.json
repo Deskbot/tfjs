@@ -5,6 +5,17 @@
   "license": "Apache-2.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "files": [
+    "dist/",
+    "!dist/**/*_test.*",
+    "!dist/run_tests.*",
+    "binding/",
+    "binding.gyp",
+    "scripts/*.js",
+    "!scripts/*.test.js",
+    "scripts/deps-lock.json",
+    "NOTICE"
+  ],
   "gypfile": true,
   "os": [
     "linux"

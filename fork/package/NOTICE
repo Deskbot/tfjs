@@ -1,0 +1,17 @@
+bridge-for-tensorflow-to-node
+
+This package is a modified version of TensorFlow.js for Node.js
+(@tensorflow/tfjs-node-gpu), from https://github.com/tensorflow/tfjs.
+
+TensorFlow.js
+Copyright 2018 Google LLC. All Rights Reserved.
+Licensed under the Apache License, Version 2.0.
+
+The modifications are listed in fork/CHANGES.md in the source repository.
+
+This package is not made, supported or endorsed by Google.
+
+At install time this package downloads the TensorFlow shared libraries
+(Apache License 2.0) and NVIDIA CUDA and cuDNN libraries. It does not
+redistribute them. The NVIDIA libraries come under NVIDIA's own licence
+terms.
