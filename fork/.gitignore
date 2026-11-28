@@ -27,5 +27,3 @@
 /package/lib/
 /package/dist/
 /package/node_modules/
-# Upstream ignores *.zip; the zip reader's test fixtures must be committed.
-!/package/scripts/testdata/*.zip

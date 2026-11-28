@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """Writes the zip files that scripts/zip.test.js reads.
 
-Run with: python3 -I fork/package/tools/make-zip-fixtures.py
+Run with: python3 -I fork/package/tools/make-zip-fixtures.py <output folder>
 
 Python's zipfile is an independent zip implementation, so the reader is
-tested against archives it did not make itself. The fixtures are committed;
-rerun this only to change them.
+tested against archives it did not make itself. zip.test.js runs this into
+a temporary folder each time. The archives are made fresh rather than
+committed, because a binary file in the repository cannot be audited, but
+this script can.
 """
 
 import os
+import sys
 import zipfile
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scripts',
-                   'testdata')
-
-# A fixed timestamp keeps the files byte-for-byte reproducible.
+# A fixed timestamp makes the files the same, byte for byte, on every run.
 DATE = (2026, 1, 1, 0, 0, 0)
 
 
@@ -27,9 +27,12 @@ def add(archive, name, data, mode=0o644, method=zipfile.ZIP_DEFLATED):
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
+    if len(sys.argv) != 2:
+        sys.exit(f'usage: {sys.argv[0]} <output folder>')
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
 
-    with zipfile.ZipFile(os.path.join(OUT, 'basic.zip'), 'w') as archive:
+    with zipfile.ZipFile(os.path.join(out, 'basic.zip'), 'w') as archive:
         add(archive, 'pkg/stored.txt', b'stored text\n', method=zipfile.ZIP_STORED)
         add(archive, 'pkg/deflated.txt', b'deflated text ' * 200)
         add(archive, 'pkg/bin/tool', b'#!/bin/sh\necho tool\n', mode=0o755)
@@ -43,13 +46,13 @@ def main():
     limits = (zipfile.ZIP64_LIMIT, zipfile.ZIP_FILECOUNT_LIMIT)
     zipfile.ZIP64_LIMIT, zipfile.ZIP_FILECOUNT_LIMIT = 16, 1
     try:
-        with zipfile.ZipFile(os.path.join(OUT, 'zip64.zip'), 'w') as archive:
+        with zipfile.ZipFile(os.path.join(out, 'zip64.zip'), 'w') as archive:
             for name in ('big/one.txt', 'big/two.txt'):
                 add(archive, name, name.encode() * 100)
     finally:
         zipfile.ZIP64_LIMIT, zipfile.ZIP_FILECOUNT_LIMIT = limits
 
-    with zipfile.ZipFile(os.path.join(OUT, 'unsafe.zip'), 'w') as archive:
+    with zipfile.ZipFile(os.path.join(out, 'unsafe.zip'), 'w') as archive:
         add(archive, '../escape.txt', b'should never be written\n')
 
 

@@ -1,17 +1,30 @@
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
-// The fixtures in testdata/ are made by tools/make-zip-fixtures.py.
-
 const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {test} = require('node:test');
+const {before, test} = require('node:test');
 
 const {checkEntryName, extractEntry, listEntries} = require('./zip.js');
 
-const fixture = name => path.join(__dirname, 'testdata', name);
+// The test archives are made by tools/make-zip-fixtures.py at the start of
+// each run rather than committed, because a binary file in the repository
+// cannot be audited, but the script that makes it can. Python 3 is always
+// available here, because node-gyp needs it to build the addon.
+const FIXTURE_SCRIPT = path.join(__dirname, '..', 'tools', 'make-zip-fixtures.py');
+let fixtureDir;
+
+before(() => {
+  fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zip-fixtures-'));
+  // -I isolates Python from the environment and the current folder, so only
+  // the standard library's zipfile is used.
+  execFileSync('python3', ['-I', FIXTURE_SCRIPT, fixtureDir], {stdio: 'inherit'});
+});
+
+const fixture = name => path.join(fixtureDir, name);
 
 /** A fresh, empty folder for one test's output. */
 function tempDir() {
